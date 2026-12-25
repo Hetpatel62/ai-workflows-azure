@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AI workflows</title>
+<style>:root{color-scheme:light dark}body{font:16px/1.5 system-ui;max-width:720px;margin:auto;padding:16px}textarea,input{width:100%;box-sizing:border-box;font:inherit;padding:8px}button{font:inherit;padding:8px 14px;margin:8px 8px 8px 0}pre{white-space:pre-wrap;border:1px solid;padding:12px}</style>
+<h1>AI workflows</h1><p>Sample data only. Do not enter personal information.</p>
+<input id="code" type="password" placeholder="Access code (optional, for staff or manager)">
+<h2>Ask the documents</h2><input id="q" value="What is the warranty period for the PX-200 pump?"><button id="ask">Ask</button><pre id="a"></pre>
+<h2>Ticket agent</h2><textarea id="t" rows="3">Please quote 3 units of PX-200. Thanks, Sam</textarea><button id="go">Process ticket</button>
+<textarea id="d" rows="6" aria-label="Draft reply" hidden></textarea><button id="yes" hidden>Approve</button><button id="no" hidden>Reject</button><pre id="log"></pre>
+<script>
+const $=i=>document.getElementById(i);let id;
+async function call(url,body,out){out.textContent='Working…';try{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','x-access-code':$('code').value},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'Invalid input');return j}catch(e){out.textContent=e.message}}
+function show(t){id=t.id;const p=t.status==='pending';$('d').hidden=$('yes').hidden=$('no').hidden=!p;$('d').value=t.draft||'';$('log').textContent='Status: '+t.status+(t.flag?'\nFlag: '+t.flag:'')+'\n\n'+t.log.map(l=>l.message).join('\n')}
+$('ask').onclick=async()=>{const j=await call('/api/ask',{question:$('q').value},$('a'));if(j)$('a').textContent=j.answer+j.citations.map(c=>'\n\nSource: '+c.source+'\n'+c.text).join('')+'\n\n'+j.ms+' ms'};
+$('go').onclick=async()=>{for(const k of ['d','yes','no'])$(k).hidden=true;const t=await call('/api/tickets',{body:$('t').value},$('log'));if(t)show(t)};
+for(const [b,ok] of [['yes',true],['no',false]])$(b).onclick=async()=>{const t=await call('/api/tickets/'+id+'/decision',{approved:ok,reply:$('d').value},$('log'));if(t)show(t)};
+</script>

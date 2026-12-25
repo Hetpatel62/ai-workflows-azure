@@ -1,0 +1,8 @@
+[{"q":"How long is the PX-200 warranty?","role":"public","expect":"24"},
+ {"q":"What is the maximum operating temperature?","role":"public","expect":"80"},
+ {"q":"How often should the seal be replaced?","role":"public","expect":"2000"},
+ {"q":"How much notice is needed for vacation?","role":"staff","expect":"two weeks"},
+ {"q":"What discount can managers approve?","role":"manager","expect":"12"},
+ {"q":"What discount can managers approve?","role":"public","expect":null},
+ {"q":"Who won the hockey game?","role":"public","expect":null},
+ {"q":"Is there a dental plan?","role":"staff","expect":null}]

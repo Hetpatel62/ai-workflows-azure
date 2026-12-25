@@ -1,0 +1,11 @@
+azure-functions
+azure-search-documents
+fastapi
+httpx
+openai
+pydantic
+sqlalchemy
+psycopg[binary,pool]
+langgraph
+langgraph-checkpoint-postgres
+langgraph-checkpoint-sqlite

@@ -69,6 +69,34 @@ Local run: copy `.env.example` to `.env`, fill in the Azure values, then `docker
 
 Tests: `python -m pytest tests` (offline, with a fake model and search).
 
+## CI/CD
+
+`.github/workflows/ci-cd.yml` runs on every pull request and push to `main`: the offline tests, then a real build of the container started with PostgreSQL and checked over HTTP. On `main` it then builds an image tagged with the commit, pushes it to your registry, and switches the Function App to it. The deploy job is skipped until you turn it on. No Azure password is stored in GitHub.
+
+**Turn on deploys** (after `infra/deploy.sh` has created the resources; use the same `NAME`):
+
+```bash
+NAME=yourname
+SUB=$(az account show --query id -o tsv)
+APP_ID=$(az ad app create --display-name "$NAME-github" --query appId -o tsv)
+az ad sp create --id "$APP_ID"
+az role assignment create --assignee "$APP_ID" --role Contributor --scope "/subscriptions/$SUB/resourceGroups/$NAME-rg"
+az ad app federated-credential create --id "$APP_ID" --parameters '{
+  "name": "github-production",
+  "issuer": "https://token.actions.githubusercontent.com",
+  "subject": "repo:Hetpatel62@180785375/ai-workflows-azure@1510892587:environment:production",
+  "audiences": ["api://AzureADTokenExchange"]
+}'
+echo "AZURE_CLIENT_ID=$APP_ID  AZURE_TENANT_ID=$(az account show --query tenantId -o tsv)  AZURE_SUBSCRIPTION_ID=$SUB"
+```
+
+Then in GitHub:
+
+1. Settings > Environments: create `production` and add yourself as a required reviewer if you want to approve each deploy.
+2. Settings > Secrets and variables > Actions > Variables: add the three values printed above, plus `AZURE_APP_NAME` (your `NAME`) and `AZURE_DEPLOY` = `true`.
+
+The pipeline updates only the app image. App settings and the search index are still managed by `infra/deploy.sh` and `scripts/ingest.py`. To roll back, run `az functionapp config container set` with an earlier image tag.
+
 ## Add your own documents
 
 Put files in `docs/` named `audience__name.md`, where audience is `public`, `staff` or `manager`, then run `python scripts/ingest.py`.
